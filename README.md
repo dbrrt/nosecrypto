@@ -1,0 +1,48 @@
+# nosecrypto
+
+JOSE for Node.js and Bun. `SignJWT` and `jwtVerify` call `node:crypto`, so a prepared key stays a `KeyObject` instead of crossing into WebCrypto on every operation.
+
+The exported surface matches the `jose` calls keylab makes:
+
+| Export | What it does |
+| --- | --- |
+| `SignJWT` | Compact JWT. `setProtectedHeader`, the claim setters, and `sign` |
+| `jwtVerify` | Signature, `exp`, `nbf`, and optional `iss`, `sub`, `aud`, `clockTolerance`, `algorithms` |
+| `generateKeyPair` | RS, PS, ES, Ed25519, RSA-OAEP, ECDH-ES |
+| `importJWK`, `importPKCS8`, `importSPKI` | Key import. A repeated JWK object is imported once |
+| `exportJWK`, `exportPKCS8`, `exportSPKI` | Key export |
+| `createLocalJWKSet` | In-memory JWKS, selected by `kid` |
+| `CompactEncrypt`, `compactDecrypt` | Compact JWE for `dir`, `RSA-OAEP` (and the SHA-256/384/512 OAEP variants), and `ECDH-ES` |
+| `errors` | The `jose` error classes those calls throw |
+
+Content encryption is `A128GCM`, `A192GCM`, `A256GCM`, `A128CBC-HS256`, `A192CBC-HS384`, and `A256CBC-HS512`.
+
+Tokens and JWE from this package verify with `jose`, and tokens and JWE from `jose` verify here, for the algorithms above. This package does not implement remote JWKS, flattened or general serialization, ML-DSA, or `RSA1_5`. It loads `node:crypto`, so it does not run in browsers or Cloudflare Workers.
+
+## Benchmark
+
+`bun run bench` times one sign or verify at a time. Each library uses a key prepared once: a `KeyObject` here, a `CryptoKey` for `jose`. Optional window in milliseconds (`bun run bench 400`).
+
+Mean time per call on darwin arm64, Bun 1.4.4, 400 ms window. Lower is faster.
+
+| Operation | nosecrypto | jose |
+| --- | ---: | ---: |
+| HS256 sign | 0.0009 ms | 0.0123 ms |
+| HS256 verify | 0.0011 ms | 0.0135 ms |
+| RS256 sign | 0.367 ms | 0.381 ms |
+| RS256 verify | 0.0086 ms | 0.0194 ms |
+| ES256 sign | 0.0118 ms | 0.0246 ms |
+| ES256 verify | 0.0275 ms | 0.0411 ms |
+
+RS256 sign is the RSA operation itself. The other rows are the JavaScript around that call.
+
+```bash
+bun install
+bun test
+bun run typecheck
+bun run bench
+```
+
+## License
+
+[MIT](LICENSE).
