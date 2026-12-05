@@ -16,19 +16,14 @@ import {
     randomBytes,
     timingSafeEqual,
 } from "node:crypto"
-import { base64UrlToBuffer, bytesToBase64Url, jsonPart, readJsonPart } from "./codec"
-import { JWEDecryptionFailed, JWEInvalid, JOSENotSupported } from "./errors"
-import { fromCryptoKey, importJwkSync, isJwk, isKeyObject, type JWK } from "./keys"
+import { base64UrlToBytes, bytesToBase64Url, jsonPart, readJsonPart } from "../codec.js"
+import { JWEDecryptionFailed, JWEInvalid, JOSENotSupported } from "../errors.js"
+import type { CompactJWEHeaderParameters, JWK } from "../types.js"
+import { fromCryptoKey, importJwkSync, isJwk, isKeyObject } from "./keys.js"
 
-export interface CompactJWEHeaderParameters {
-    alg: string
-    enc: string
-    kid?: string
-    epk?: JWK
-    apu?: string
-    apv?: string
-    [parameter: string]: unknown
-}
+export type { CompactJWEHeaderParameters }
+
+const base64UrlToBuffer = (value: string) => Buffer.from(base64UrlToBytes(value))
 
 interface ContentCipher {
     kind: "gcm" | "cbc"

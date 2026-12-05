@@ -1,3 +1,21 @@
+import { span } from "./claims.js"
+import { isNodeRuntime } from "./detect.js"
+import {
+    JWEInvalid,
+    JWTInvalid,
+    type JWTPayload,
+} from "./errors.js"
+import { normalizePem } from "./pem.js"
+import type {
+    CompactJWEHeaderParameters,
+    GenerateKeyPairOptions,
+    GetKey,
+    JWK,
+    JWTHeaderParameters,
+    JWTVerifyOptions,
+} from "./types.js"
+import * as web from "./web/index.js"
+
 export {
     JOSEAlgNotAllowed,
     JOSEError,
@@ -13,20 +31,195 @@ export {
     JWKSMultipleMatchingKeys,
     JWKSNoMatchingKey,
     errors,
-} from "./errors"
-export type { JWTPayload } from "./errors"
-export { CompactEncrypt, compactDecrypt } from "./jwe"
-export type { CompactJWEHeaderParameters } from "./jwe"
-export { createLocalJWKSet } from "./jwks"
-export { SignJWT, jwtVerify } from "./jwt"
-export type { JWTVerifyOptions } from "./jwt"
-export {
-    exportJWK,
-    exportPKCS8,
-    exportSPKI,
-    generateKeyPair,
-    importJWK,
-    importPKCS8,
-    importSPKI,
-} from "./keys"
-export type { GenerateKeyPairOptions, JWK, JWTHeaderParameters } from "./keys"
+} from "./errors.js"
+export type { JWTPayload } from "./errors.js"
+export type {
+    CompactJWEHeaderParameters,
+    GenerateKeyPairOptions,
+    JWK,
+    JWTHeaderParameters,
+    JWTVerifyOptions,
+} from "./types.js"
+
+type Signer = {
+    setProtectedHeader(header: JWTHeaderParameters): unknown
+    sign(key: unknown): Promise<string>
+}
+
+type Encryptor = {
+    setProtectedHeader(header: CompactJWEHeaderParameters): unknown
+    encrypt(key: unknown): Promise<string>
+}
+
+type Backend = {
+    SignJWT: new (payload?: JWTPayload) => Signer
+    jwtVerify: (
+        jwt: string | Uint8Array,
+        key: unknown,
+        options?: JWTVerifyOptions,
+    ) => Promise<{ payload: JWTPayload; protectedHeader: JWTHeaderParameters }>
+    importJWK: (jwk: JWK, alg?: string) => Promise<unknown>
+    importPKCS8: (pem: string, alg: string) => Promise<unknown>
+    importSPKI: (pem: string, alg: string) => Promise<unknown>
+    exportJWK: (key: unknown) => Promise<JWK>
+    exportPKCS8: (key: unknown) => Promise<string>
+    exportSPKI: (key: unknown) => Promise<string>
+    generateKeyPair: (
+        alg: string,
+        options?: GenerateKeyPairOptions,
+    ) => Promise<{ publicKey: unknown; privateKey: unknown }>
+    createLocalJWKSet: (
+        jwks: { keys: JWK[] },
+    ) => (protectedHeader: JWTHeaderParameters) => Promise<unknown> | unknown
+    CompactEncrypt: new (plaintext: Uint8Array) => Encryptor
+    compactDecrypt: (
+        jwe: string,
+        key: unknown,
+    ) => Promise<{ plaintext: Uint8Array; protectedHeader: CompactJWEHeaderParameters }>
+}
+
+type Preference = "auto" | "node" | "web"
+
+let preference: Preference = "auto"
+let pending: Promise<Backend> | undefined
+
+/** Selects the KeyObject path or WebCrypto. `auto` follows the runtime. */
+export const useBackend = (next: Preference) => {
+    preference = next
+    pending = undefined
+}
+
+const load = () => {
+    if (!pending) {
+        pending = select()
+    }
+    return pending
+}
+
+const select = async (): Promise<Backend> => {
+    if (preference === "node" || (preference === "auto" && isNodeRuntime())) {
+        return import("./node/index.js") as Promise<Backend>
+    }
+    return web as Backend
+}
+
+export class SignJWT {
+    #payload: JWTPayload
+    #header?: JWTHeaderParameters
+
+    constructor(payload: JWTPayload = {}) {
+        this.#payload = { ...payload }
+    }
+
+    setIssuer(issuer: string) {
+        this.#payload.iss = issuer
+        return this
+    }
+
+    setSubject(subject: string) {
+        this.#payload.sub = subject
+        return this
+    }
+
+    setAudience(audience: string | string[]) {
+        this.#payload.aud = audience
+        return this
+    }
+
+    setJti(jwtId: string) {
+        this.#payload.jti = jwtId
+        return this
+    }
+
+    setNotBefore(input: number | string | Date) {
+        this.#payload.nbf = span(input)
+        return this
+    }
+
+    setExpirationTime(input: number | string | Date) {
+        this.#payload.exp = span(input)
+        return this
+    }
+
+    setIssuedAt(input?: number | string | Date) {
+        this.#payload.iat = input === undefined ? Math.floor(Date.now() / 1000) : span(input)
+        return this
+    }
+
+    setProtectedHeader(protectedHeader: JWTHeaderParameters) {
+        if (typeof protectedHeader.alg !== "string") {
+            throw new JWTInvalid("protected header is missing alg")
+        }
+        this.#header = protectedHeader
+        return this
+    }
+
+    async sign(key: unknown): Promise<string> {
+        if (!this.#header) {
+            throw new JWTInvalid("protected header is required")
+        }
+        const { SignJWT: Impl } = await load()
+        const jwt = new Impl(this.#payload)
+        jwt.setProtectedHeader(this.#header)
+        return jwt.sign(key)
+    }
+}
+
+export const jwtVerify = async (
+    jwt: string | Uint8Array,
+    key: unknown | GetKey,
+    options?: JWTVerifyOptions,
+) => {
+    const api = await load()
+    return api.jwtVerify(jwt, key, options)
+}
+
+export const importJWK = async (jwk: JWK, alg?: string) => (await load()).importJWK(jwk, alg)
+
+export const importPKCS8 = async (pem: string, alg: string) =>
+    (await load()).importPKCS8(normalizePem(pem), alg)
+
+export const importSPKI = async (pem: string, alg: string) =>
+    (await load()).importSPKI(normalizePem(pem), alg)
+
+export const exportJWK = async (key: unknown) => (await load()).exportJWK(key)
+
+export const exportPKCS8 = async (key: unknown) => (await load()).exportPKCS8(key)
+
+export const exportSPKI = async (key: unknown) => (await load()).exportSPKI(key)
+
+export const generateKeyPair = async (
+    alg: string,
+    options?: GenerateKeyPairOptions,
+): Promise<{ publicKey: unknown; privateKey: unknown }> => (await load()).generateKeyPair(alg, options)
+
+export const createLocalJWKSet = (jwks: { keys: JWK[] }) => {
+    return async (protectedHeader: JWTHeaderParameters) =>
+        (await load()).createLocalJWKSet(jwks)(protectedHeader)
+}
+
+export class CompactEncrypt {
+    #plaintext: Uint8Array
+    #header?: CompactJWEHeaderParameters
+
+    constructor(plaintext: Uint8Array) {
+        this.#plaintext = plaintext
+    }
+
+    setProtectedHeader(protectedHeader: CompactJWEHeaderParameters) {
+        this.#header = protectedHeader
+        return this
+    }
+
+    async encrypt(key: unknown) {
+        if (!this.#header) {
+            throw new JWEInvalid("protected header is required")
+        }
+        const { CompactEncrypt: Impl } = await load()
+        const compact = new Impl(this.#plaintext)
+        compact.setProtectedHeader(this.#header)
+        return compact.encrypt(key)
+    }
+}
+
+export const compactDecrypt = async (jwe: string, key: unknown) => (await load()).compactDecrypt(jwe, key)

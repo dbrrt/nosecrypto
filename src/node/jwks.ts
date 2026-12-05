@@ -1,5 +1,6 @@
-import { JWKSMultipleMatchingKeys, JWKSNoMatchingKey } from "./errors"
-import { importJwkSync, type JWK, type JWTHeaderParameters } from "./keys"
+import { JWKSMultipleMatchingKeys, JWKSNoMatchingKey } from "../errors.js"
+import { importJwkSync } from "./keys.js"
+import type { JWK, JWTHeaderParameters } from "../types.js"
 
 export const createLocalJWKSet = (jwks: { keys: JWK[] }) => {
     return (protectedHeader: JWTHeaderParameters) => {

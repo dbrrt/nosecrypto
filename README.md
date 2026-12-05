@@ -1,6 +1,22 @@
 # nosecrypto
 
-JOSE for Node.js and Bun. `SignJWT` and `jwtVerify` call `node:crypto`, so a prepared key stays a `KeyObject` instead of crossing into WebCrypto on every operation.
+JOSE for Node.js, Bun, browsers, and Cloudflare Workers. On Node.js and Bun, `SignJWT` and `jwtVerify` call `node:crypto`, so a prepared key stays a `KeyObject`. Browsers and Workers use WebCrypto. The Node implementation is loaded when an operation runs, so importing the package does not load `node:crypto`.
+
+## Install
+
+Node.js 20 or newer. The package is ESM.
+
+```bash
+npm install nosecrypto
+```
+
+```js
+import { SignJWT, jwtVerify } from "nosecrypto"
+
+const secret = new TextEncoder().encode("shared-secret")
+const token = await new SignJWT({ sub: "alice" }).setProtectedHeader({ alg: "HS256" }).sign(secret)
+const { payload } = await jwtVerify(token, secret)
+```
 
 The exported surface matches the `jose` calls keylab makes:
 
@@ -17,7 +33,9 @@ The exported surface matches the `jose` calls keylab makes:
 
 Content encryption is `A128GCM`, `A192GCM`, `A256GCM`, `A128CBC-HS256`, `A192CBC-HS384`, and `A256CBC-HS512`.
 
-Tokens and JWE from this package verify with `jose`, and tokens and JWE from `jose` verify here, for the algorithms above. This package does not implement remote JWKS, flattened or general serialization, ML-DSA, or `RSA1_5`. It loads `node:crypto`, so it does not run in browsers or Cloudflare Workers.
+Tokens and JWE from this package verify with `jose`, and tokens and JWE from `jose` verify here, for the algorithms above. This package does not implement remote JWKS, flattened or general serialization, ML-DSA, or `RSA1_5`.
+
+Browsers and Workers resolve the `browser`, `worker`, and `workerd` export, which is WebCrypto only. Node and Bun resolve the default export. That export also uses WebCrypto when `process.versions.node` is missing, when a document is present, or when `navigator.userAgent` contains `Cloudflare-Workers`, including a Worker with Node.js compatibility enabled.
 
 ## Benchmark
 

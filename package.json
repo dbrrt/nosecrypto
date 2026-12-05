@@ -1,14 +1,45 @@
 {
     "name": "nosecrypto",
-    "version": "0.0.1",
-    "description": "JOSE for Node.js and Bun. Sign and verify call node:crypto.",
+    "version": "0.0.2",
+    "description": "JOSE for Node.js, Bun, browsers, and Cloudflare Workers.",
     "license": "MIT",
+    "author": "David Barrat <david@barrat.io>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/dbrrt/nosecrypto.git"
+    },
+    "homepage": "https://github.com/dbrrt/nosecrypto#readme",
+    "bugs": {
+        "url": "https://github.com/dbrrt/nosecrypto/issues"
+    },
+    "keywords": ["jose", "jwt", "jwe", "jwk", "jwks"],
     "type": "module",
     "sideEffects": false,
+    "files": ["dist", "LICENSE", "README.md"],
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
     "exports": {
-        ".": "./src/index.ts"
+        ".": {
+            "workerd": {
+                "types": "./dist/browser.d.ts",
+                "default": "./dist/browser.js"
+            },
+            "worker": {
+                "types": "./dist/browser.d.ts",
+                "default": "./dist/browser.js"
+            },
+            "browser": {
+                "types": "./dist/browser.d.ts",
+                "default": "./dist/browser.js"
+            },
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        }
     },
     "scripts": {
+        "build": "rm -rf dist && tsc -p tsconfig.build.json",
+        "prepublishOnly": "bun test && bun run typecheck && bun run build",
         "test": "bun test",
         "bench": "bun bench/compare.ts",
         "typecheck": "tsc --noEmit"

@@ -9,7 +9,7 @@ import {
     generateKeyPair,
     jwtVerify,
     SignJWT,
-} from "./index"
+} from "./index.js"
 
 const later = () => Math.floor(Date.now() / 1000) + 3600
 const payload = () => ({ sub: "alice", iss: "issuer", aud: "api", exp: later() })

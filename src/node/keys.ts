@@ -5,42 +5,13 @@ import {
     KeyObject,
     type webcrypto,
 } from "node:crypto"
-import { base64UrlToBuffer, bytesToBase64Url } from "./codec"
-import { JWKInvalid, JOSENotSupported } from "./errors"
+import { base64UrlToBytes, bytesToBase64Url } from "../codec.js"
+import { JWKInvalid, JOSENotSupported } from "../errors.js"
+import type { GenerateKeyPairOptions, JWK, JWTHeaderParameters } from "../types.js"
 
-export interface JWK {
-    kty: string
-    kid?: string
-    alg?: string
-    use?: string
-    crv?: string
-    x?: string
-    y?: string
-    n?: string
-    e?: string
-    d?: string
-    p?: string
-    q?: string
-    dp?: string
-    dq?: string
-    qi?: string
-    k?: string
-    [parameter: string]: unknown
-}
+export type { GenerateKeyPairOptions, JWK, JWTHeaderParameters }
 
-export interface JWTHeaderParameters {
-    alg: string
-    kid?: string
-    typ?: string
-    crit?: string[]
-    [parameter: string]: unknown
-}
-
-export interface GenerateKeyPairOptions {
-    crv?: string
-    modulusLength?: number
-    extractable?: boolean
-}
+const base64UrlToBuffer = (value: string) => Buffer.from(base64UrlToBytes(value))
 
 const jwkCache = new WeakMap<object, KeyObject | Uint8Array>()
 const cryptoKeyCache = new WeakMap<object, KeyObject>()

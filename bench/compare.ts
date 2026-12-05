@@ -1,5 +1,5 @@
 import { generateKeyPair as joseGenerate, jwtVerify as joseVerify, SignJWT as JoseSign } from "jose"
-import { generateKeyPair, jwtVerify, SignJWT } from "../src/index"
+import { generateKeyPair, jwtVerify, SignJWT } from "../src/index.js"
 
 const budgetMs = Number(process.argv[2] ?? 400)
 const secret = new TextEncoder().encode("benchmark-shared-secret-value")
