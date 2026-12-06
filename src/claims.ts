@@ -42,7 +42,9 @@ export const toleranceSeconds = (value: number | string | undefined) => {
 }
 
 export const checkClaims = (payload: JWTPayload, options: JWTVerifyOptions | undefined) => {
-    const now = Math.floor((options?.currentDate ?? new Date()).getTime() / 1000)
+    const now = options?.currentDate
+        ? Math.floor(options.currentDate.getTime() / 1000)
+        : Math.floor(Date.now() / 1000)
     const tolerance = toleranceSeconds(options?.clockTolerance)
     if (payload.exp !== undefined) {
         if (typeof payload.exp !== "number") {

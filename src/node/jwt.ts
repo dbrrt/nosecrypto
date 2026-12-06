@@ -9,7 +9,7 @@ import {
     verify as cryptoVerify,
 } from "node:crypto"
 import { checkClaims, decodeCompact, span } from "../claims.js"
-import { base64UrlToBytes, jsonPart } from "../codec.js"
+import { jsonPart } from "../codec.js"
 import {
     JOSEAlgNotAllowed,
     JOSENotSupported,
@@ -27,8 +27,25 @@ import { fromCryptoKey, importJwkSync, isJwk, isKeyObject } from "./keys.js"
 
 export type { JWTVerifyOptions }
 
-type HmacKey = Uint8Array
 type Resolved = { hmac: Buffer } | { key: KeyObject }
+
+const hmacCache = new WeakMap<object, Buffer>()
+let lastSecret: string | undefined
+let lastSecretBytes: Buffer | undefined
+
+const rememberHmac = (key: object, bytes: Buffer) => {
+    hmacCache.set(key, bytes)
+    return bytes
+}
+
+const secretBytes = (value: string) => {
+    if (value === lastSecret && lastSecretBytes) {
+        return lastSecretBytes
+    }
+    lastSecret = value
+    lastSecretBytes = Buffer.from(value)
+    return lastSecretBytes
+}
 
 const HASH: Record<string, string> = {
     HS256: "sha256",
@@ -48,16 +65,18 @@ const HASH: Record<string, string> = {
 const resolve = (key: KeyObject | JWK | Uint8Array | CryptoKey | string, alg: string): Resolved => {
     if (typeof key === "string") {
         if (alg.startsWith("HS")) {
-            return { hmac: Buffer.from(key) }
+            return { hmac: secretBytes(key) }
         }
         return { key: createPrivateOrPublic(key) }
     }
     if (key instanceof Uint8Array) {
-        return { hmac: Buffer.from(key) }
+        const cached = hmacCache.get(key)
+        return { hmac: cached ?? rememberHmac(key, Buffer.from(key)) }
     }
     if (isKeyObject(key)) {
         if (key.type === "secret") {
-            return { hmac: Buffer.from(key.export()) }
+            const cached = hmacCache.get(key)
+            return { hmac: cached ?? rememberHmac(key, Buffer.from(key.export())) }
         }
         return { key }
     }
@@ -83,29 +102,28 @@ const signRaw = (alg: string, input: string, resolved: Resolved): Buffer => {
         }
         return createHmac(hash, resolved.hmac).update(input).digest()
     }
-    const data = Buffer.from(input)
     if (alg === "EdDSA" || alg === "Ed25519") {
-        return cryptoSign(null, data, resolved.key)
+        return cryptoSign(null, input, resolved.key)
     }
     const hash = HASH[alg]
     if (!hash) {
         throw new JOSENotSupported(`unsupported algorithm ${alg}`)
     }
     if (alg.startsWith("RS")) {
-        return cryptoSign(hash, data, {
+        return cryptoSign(hash, input, {
             key: resolved.key,
             padding: constants.RSA_PKCS1_PADDING,
         })
     }
     if (alg.startsWith("PS")) {
-        return cryptoSign(hash, data, {
+        return cryptoSign(hash, input, {
             key: resolved.key,
             padding: constants.RSA_PKCS1_PSS_PADDING,
             saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
         })
     }
     if (alg.startsWith("ES")) {
-        return cryptoSign(hash, data, { key: resolved.key, dsaEncoding: "ieee-p1363" })
+        return cryptoSign(hash, input, { key: resolved.key, dsaEncoding: "ieee-p1363" })
     }
     throw new JOSENotSupported(`unsupported algorithm ${alg}`)
 }
@@ -119,21 +137,20 @@ const verifyRaw = (alg: string, input: string, signature: Buffer, resolved: Reso
         const expected = createHmac(hash, resolved.hmac).update(input).digest()
         return expected.length === signature.length && timingSafeEqual(expected, signature)
     }
-    const data = Buffer.from(input)
     if (alg === "EdDSA" || alg === "Ed25519") {
-        return cryptoVerify(null, data, resolved.key, signature)
+        return cryptoVerify(null, input, resolved.key, signature)
     }
     const hash = HASH[alg]
     if (!hash) {
         return false
     }
     if (alg.startsWith("RS")) {
-        return cryptoVerify(hash, data, { key: resolved.key, padding: constants.RSA_PKCS1_PADDING }, signature)
+        return cryptoVerify(hash, input, { key: resolved.key, padding: constants.RSA_PKCS1_PADDING }, signature)
     }
     if (alg.startsWith("PS")) {
         return cryptoVerify(
             hash,
-            data,
+            input,
             {
                 key: resolved.key,
                 padding: constants.RSA_PKCS1_PSS_PADDING,
@@ -143,7 +160,7 @@ const verifyRaw = (alg: string, input: string, signature: Buffer, resolved: Reso
         )
     }
     if (alg.startsWith("ES")) {
-        return cryptoVerify(hash, data, { key: resolved.key, dsaEncoding: "ieee-p1363" }, signature)
+        return cryptoVerify(hash, input, { key: resolved.key, dsaEncoding: "ieee-p1363" }, signature)
     }
     return false
 }
@@ -199,33 +216,45 @@ export class SignJWT {
         return this
     }
 
-    async sign(key: KeyObject | JWK | Uint8Array | CryptoKey | string): Promise<string> {
+    sign(key: KeyObject | JWK | Uint8Array | CryptoKey | string): Promise<string> {
         if (!this.#header) {
-            throw new JWTInvalid("protected header is required")
+            return Promise.reject(new JWTInvalid("protected header is required"))
         }
-        const header = jsonPart(this.#header)
-        const payload = jsonPart(this.#payload)
-        const input = `${header}.${payload}`
-        const signature = signRaw(this.#header.alg, input, resolve(key, this.#header.alg))
-        return `${input}.${signature.toString("base64url")}`
+        try {
+            return Promise.resolve(signToken(this.#payload, this.#header, key))
+        } catch (error) {
+            return Promise.reject(error)
+        }
     }
 }
 
-export const jwtVerify = async (
-    jwt: string | Uint8Array,
-    key: KeyObject | JWK | Uint8Array | CryptoKey | string | GetKey,
-    options?: JWTVerifyOptions,
+export const signToken = (
+    payload: JWTPayload,
+    header: JWTHeaderParameters,
+    key: KeyObject | JWK | Uint8Array | CryptoKey | string,
 ) => {
-    const token = typeof jwt === "string" ? jwt : Buffer.from(jwt).toString("utf8")
-    const decoded = decodeCompact(token)
+    if (typeof header.alg !== "string") {
+        throw new JWTInvalid("protected header is missing alg")
+    }
+    const encodedHeader = jsonPart(header)
+    const encodedPayload = jsonPart(payload)
+    const input = `${encodedHeader}.${encodedPayload}`
+    const signature = signRaw(header.alg, input, resolve(key, header.alg))
+    return `${input}.${signature.toString("base64url")}`
+}
+
+const finishVerify = (
+    decoded: ReturnType<typeof decodeCompact>,
+    key: KeyObject | JWK | Uint8Array | CryptoKey | string,
+    options: JWTVerifyOptions | undefined,
+) => {
     if (options?.algorithms && !options.algorithms.includes(decoded.header.alg)) {
         throw new JOSEAlgNotAllowed(`alg ${decoded.header.alg} is not allowed`)
     }
-    const resolvedKey = typeof key === "function" ? await key(decoded.header, token) : key
-    const signature = Buffer.from(base64UrlToBytes(decoded.signature))
+    const signature = Buffer.from(decoded.signature, "base64url")
     let valid = false
     try {
-        valid = verifyRaw(decoded.header.alg, decoded.signingInput, signature, resolve(resolvedKey, decoded.header.alg))
+        valid = verifyRaw(decoded.header.alg, decoded.signingInput, signature, resolve(key, decoded.header.alg))
     } catch {
         valid = false
     }
@@ -237,4 +266,23 @@ export const jwtVerify = async (
     }
     checkClaims(decoded.payload, options)
     return { payload: decoded.payload, protectedHeader: decoded.header }
+}
+
+export const jwtVerify = (
+    jwt: string | Uint8Array,
+    key: KeyObject | JWK | Uint8Array | CryptoKey | string | GetKey,
+    options?: JWTVerifyOptions,
+) => {
+    const token = typeof jwt === "string" ? jwt : Buffer.from(jwt).toString("utf8")
+    const decoded = decodeCompact(token)
+    if (typeof key !== "function") {
+        return finishVerify(decoded, key, options)
+    }
+    const resolved = key(decoded.header, token)
+    if (typeof (resolved as { then?: unknown } | null)?.then === "function") {
+        return Promise.resolve(resolved).then((value) =>
+            finishVerify(decoded, value as KeyObject | JWK | Uint8Array | CryptoKey | string, options),
+        )
+    }
+    return finishVerify(decoded, resolved as KeyObject | JWK | Uint8Array | CryptoKey | string, options)
 }

@@ -1,5 +1,10 @@
 # nosecrypto
 
+[![CI](https://github.com/dbrrt/nosecrypto/actions/workflows/ci.yml/badge.svg)](https://github.com/dbrrt/nosecrypto/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/nosecrypto)](https://www.npmjs.com/package/nosecrypto)
+[![license](https://img.shields.io/github/license/dbrrt/nosecrypto)](https://github.com/dbrrt/nosecrypto/blob/main/LICENSE)
+[![node](https://img.shields.io/node/v/nosecrypto)](https://nodejs.org)
+
 JOSE for Node.js, Bun, browsers, and Cloudflare Workers. On Node.js and Bun, `SignJWT` and `jwtVerify` call `node:crypto`, so a prepared key stays a `KeyObject`. Browsers and Workers use WebCrypto. The Node implementation is loaded when an operation runs, so importing the package does not load `node:crypto`.
 
 ## Install
@@ -39,20 +44,20 @@ Browsers and Workers resolve the `browser`, `worker`, and `workerd` export, whic
 
 ## Benchmark
 
-`bun run bench` times one sign or verify at a time. Each library uses a key prepared once: a `KeyObject` here, a `CryptoKey` for `jose`. Optional window in milliseconds (`bun run bench 400`).
+`bun run bench` times one sign or verify at a time. nosecrypto builds a `SignJWT` on every call and reuses the key. `jose` reuses a `CryptoKey`. `jsonwebtoken` receives a secret or PEM on every call, with `noTimestamp: true`. `fast-jwt` reuses a signer or verifier created once, with `noTimestamp: true`. Optional window in milliseconds (`bun run bench 400`).
 
 Mean time per call on darwin arm64, Bun 1.4.4, 400 ms window. Lower is faster.
 
-| Operation | nosecrypto | jose |
-| --- | ---: | ---: |
-| HS256 sign | 0.0009 ms | 0.0123 ms |
-| HS256 verify | 0.0011 ms | 0.0135 ms |
-| RS256 sign | 0.367 ms | 0.381 ms |
-| RS256 verify | 0.0086 ms | 0.0194 ms |
-| ES256 sign | 0.0118 ms | 0.0246 ms |
-| ES256 verify | 0.0275 ms | 0.0411 ms |
+| Operation | nosecrypto | jose | jsonwebtoken | fast-jwt |
+| --- | ---: | ---: | ---: | ---: |
+| HS256 sign | 0.0009 ms | 0.0118 ms | 0.0031 ms | 0.0010 ms |
+| HS256 verify | 0.0011 ms | 0.0123 ms | 0.0040 ms | 0.0015 ms |
+| RS256 sign | 0.3705 ms | 0.3902 ms | 0.4564 ms | 0.3798 ms |
+| RS256 verify | 0.0089 ms | 0.0213 ms | 0.0169 ms | 0.0094 ms |
+| ES256 sign | 0.0122 ms | 0.0253 ms | 0.0215 ms | 0.0127 ms |
+| ES256 verify | 0.0286 ms | 0.0424 ms | 0.0327 ms | 0.0293 ms |
 
-RS256 sign is the RSA operation itself. The other rows are the JavaScript around that call.
+RS256 sign is the RSA operation. The other rows are the JavaScript around that call.
 
 ```bash
 bun install

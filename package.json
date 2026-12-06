@@ -1,6 +1,6 @@
 {
     "name": "nosecrypto",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "description": "JOSE for Node.js, Bun, browsers, and Cloudflare Workers.",
     "license": "MIT",
     "author": "David Barrat <david@barrat.io>",
@@ -49,7 +49,9 @@
     },
     "devDependencies": {
         "@types/node": "^26.6.11",
+        "fast-jwt": "^6.3.7",
         "jose": "^6.3.0",
+        "jsonwebtoken": "^9.0.3",
         "typescript": "^7.0.2"
     }
 }

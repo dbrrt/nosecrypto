@@ -18,7 +18,7 @@ export type { JWTPayload } from "../errors.js"
 export { CompactEncrypt, compactDecrypt } from "./jwe.js"
 export type { CompactJWEHeaderParameters } from "./jwe.js"
 export { createLocalJWKSet } from "./jwks.js"
-export { SignJWT, jwtVerify } from "./jwt.js"
+export { SignJWT, jwtVerify, signToken } from "./jwt.js"
 export type { JWTVerifyOptions } from "./jwt.js"
 export {
     exportJWK,

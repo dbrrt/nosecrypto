@@ -127,6 +127,16 @@ export class SignJWT {
     }
 }
 
+export const signToken = (
+    payload: JWTPayload,
+    header: JWTHeaderParameters,
+    key: CryptoKey | JWK | Uint8Array | string,
+) => {
+    const jwt = new SignJWT(payload)
+    jwt.setProtectedHeader(header)
+    return jwt.sign(key)
+}
+
 export const jwtVerify = async (
     jwt: string | Uint8Array,
     key: CryptoKey | JWK | Uint8Array | string | GetKey,

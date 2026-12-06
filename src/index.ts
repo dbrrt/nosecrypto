@@ -46,6 +46,8 @@ type Signer = {
     sign(key: unknown): Promise<string>
 }
 
+type VerifyResult = { payload: JWTPayload; protectedHeader: JWTHeaderParameters }
+
 type Encryptor = {
     setProtectedHeader(header: CompactJWEHeaderParameters): unknown
     encrypt(key: unknown): Promise<string>
@@ -53,11 +55,12 @@ type Encryptor = {
 
 type Backend = {
     SignJWT: new (payload?: JWTPayload) => Signer
+    signToken: (payload: JWTPayload, header: JWTHeaderParameters, key: unknown) => Promise<string> | string
     jwtVerify: (
         jwt: string | Uint8Array,
         key: unknown,
         options?: JWTVerifyOptions,
-    ) => Promise<{ payload: JWTPayload; protectedHeader: JWTHeaderParameters }>
+    ) => Promise<VerifyResult> | VerifyResult
     importJWK: (jwk: JWK, alg?: string) => Promise<unknown>
     importPKCS8: (pem: string, alg: string) => Promise<unknown>
     importSPKI: (pem: string, alg: string) => Promise<unknown>
@@ -82,18 +85,34 @@ type Preference = "auto" | "node" | "web"
 
 let preference: Preference = "auto"
 let pending: Promise<Backend> | undefined
+let ready: Backend | undefined
 
 /** Selects the KeyObject path or WebCrypto. `auto` follows the runtime. */
 export const useBackend = (next: Preference) => {
     preference = next
     pending = undefined
+    ready = undefined
 }
 
 const load = () => {
+    if (ready) {
+        return Promise.resolve(ready)
+    }
     if (!pending) {
-        pending = select()
+        pending = select().then((api) => {
+            ready = api
+            return api
+        })
     }
     return pending
+}
+
+const settled = <T>(value: T | Promise<T>): Promise<T> => {
+    try {
+        return Promise.resolve(value)
+    } catch (error) {
+        return Promise.reject(error)
+    }
 }
 
 const select = async (): Promise<Backend> => {
@@ -154,24 +173,42 @@ export class SignJWT {
         return this
     }
 
-    async sign(key: unknown): Promise<string> {
+    sign(key: unknown): Promise<string> {
         if (!this.#header) {
-            throw new JWTInvalid("protected header is required")
+            return Promise.reject(new JWTInvalid("protected header is required"))
         }
-        const { SignJWT: Impl } = await load()
-        const jwt = new Impl(this.#payload)
-        jwt.setProtectedHeader(this.#header)
-        return jwt.sign(key)
+        const payload = this.#payload
+        const header = this.#header
+        const run = (api: Backend) => {
+            try {
+                return settled(api.signToken(payload, header, key))
+            } catch (error) {
+                return Promise.reject(error)
+            }
+        }
+        if (ready) {
+            return run(ready)
+        }
+        return load().then(run)
     }
 }
 
-export const jwtVerify = async (
+export const jwtVerify = (
     jwt: string | Uint8Array,
     key: unknown | GetKey,
     options?: JWTVerifyOptions,
-) => {
-    const api = await load()
-    return api.jwtVerify(jwt, key, options)
+): Promise<VerifyResult> => {
+    const run = (api: Backend) => {
+        try {
+            return settled(api.jwtVerify(jwt, key, options))
+        } catch (error) {
+            return Promise.reject(error)
+        }
+    }
+    if (ready) {
+        return run(ready)
+    }
+    return load().then(run)
 }
 
 export const importJWK = async (jwk: JWK, alg?: string) => (await load()).importJWK(jwk, alg)
