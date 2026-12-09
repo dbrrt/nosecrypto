@@ -2,6 +2,7 @@ node_modules
 dist
 *.tgz
 .env
+.moon/cache/
 apps/site/node_modules/
 apps/site/dist/
 apps/site/.astro/

@@ -1,0 +1,17 @@
+$schema: "https://moonrepo.dev/schemas/toolchains.json"
+
+javascript:
+  packageManager: npm
+  dedupeOnLockfileChange: false
+  inferTasksFromScripts: false
+  syncPackageManagerField: false
+  syncProjectWorkspaceDependencies: false
+
+node:
+  version: "24.19.0"
+
+npm:
+  version: "11.17.0"
+
+bun:
+  version: "1.4.4"

@@ -62,15 +62,17 @@ https://dbrrt.github.io/nosecrypto/
 
 ## Build from source
 
-Clone the repository, run `bun install`, then run a task.
+Clone the repository. Tasks use Bun 1.4.4, Node.js 24.19.0, and moon 2.6.8.
 
 | Task | Description |
 | --- | --- |
-| `bun test` | Run the tests |
-| `bun run test:coverage` | Require full line and function coverage and rewrite the badge |
-| `bun run typecheck` | Check TypeScript |
-| `bun run build` | Emit dist |
-| `bun run bench` | Time one sign or verify |
+| `moon run nosecrypto:test` | Run the tests |
+| `moon run nosecrypto:coverage` | Require full line and function coverage and rewrite the badge |
+| `moon run nosecrypto:typecheck` | Check TypeScript |
+| `moon run nosecrypto:build` | Emit dist |
+| `moon run nosecrypto:bench` | Time one sign or verify |
+| `moon run site:build` | Build the documentation site |
+| `moon run site:dev` | Start the documentation site |
 
 ## Benchmarks
 

@@ -1,0 +1,76 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: javascript
+layer: library
+stack: backend
+
+project:
+  title: nosecrypto
+  description: JOSE for Node.js, Bun, browsers, and Cloudflare Workers. Stays at the workspace root so package.json is the publish root.
+
+toolchains:
+  default:
+    - javascript
+    - bun
+  javascript:
+    packageManager: bun
+
+fileGroups:
+  library:
+    - src/**/*
+    - bench/**/*
+    - scripts/**/*
+    - package.json
+    - bun.lock
+    - tsconfig.json
+    - tsconfig.build.json
+
+tasks:
+  test:
+    description: Run the tests.
+    command: bun run test
+    inputs:
+      - group://library
+    options:
+      runInCI: false
+      outputStyle: stream
+
+  coverage:
+    description: Require full line and function coverage and rewrite the badge.
+    command: bun run test:coverage
+    inputs:
+      - group://library
+    outputs:
+      - .github/coverage.json
+    options:
+      cache: false
+      outputStyle: stream
+
+  typecheck:
+    description: Check TypeScript.
+    command: bun run typecheck
+    inputs:
+      - group://library
+    options:
+      outputStyle: stream
+
+  build:
+    description: Emit dist.
+    command: bun run build
+    inputs:
+      - group://library
+    outputs:
+      - dist
+    options:
+      runInCI: false
+      outputStyle: stream
+
+  bench:
+    description: Time one sign or verify.
+    command: bun run bench
+    inputs:
+      - group://library
+    options:
+      cache: false
+      runInCI: false
+      outputStyle: stream

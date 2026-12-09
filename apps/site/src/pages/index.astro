@@ -3,12 +3,15 @@ import CodeBlock from "../components/CodeBlock.astro";
 import Base from "../layouts/Base.astro";
 import { highlight } from "../lib/highlight";
 import { version } from "../lib/meta";
-import { benchCaption, installCommand, payloadSample, signSample } from "../lib/samples";
+import { benchCaption, heroSamples, installCommand } from "../lib/samples";
 import { url } from "../lib/url";
 
 const installHtml = highlight(installCommand, "shell");
-const signHtml = highlight(signSample, "js");
-const payloadHtml = highlight(payloadSample, "js");
+const samples = heroSamples.map((sample) => ({
+  ...sample,
+  codeHtml: highlight(sample.code, "js"),
+  resultHtml: highlight(sample.result, "js"),
+}));
 
 const rows = [
   { name: `nosecrypto ${version}`, ours: true, times: ["0.0009 ms", "0.0011 ms", "0.3705 ms", "0.0089 ms", "0.0122 ms", "0.0286 ms"] },
@@ -42,12 +45,100 @@ function barWidth(value: string): string {
         </div>
       </div>
       <div class="proof-wrap">
-        <figure class="proof">
-          <div class="proof-decl">
-            <CodeBlock label="sign.mjs" copy={signSample} code={signHtml} />
+        <figure class="proof" data-alg-card>
+          <div class="alg-tabs" data-alg-tabs role="tablist" aria-label="Algorithm">
+            {
+              samples.map((sample, index) => (
+                <button
+                  type="button"
+                  class="alg-tab"
+                  role="tab"
+                  id={`alg-tab-${sample.id}`}
+                  data-alg-tab={sample.id}
+                  aria-selected={index === 0 ? "true" : "false"}
+                  aria-controls={`alg-code-${sample.id} alg-result-${sample.id}`}
+                  tabindex={index === 0 ? 0 : -1}
+                >
+                  {sample.id}
+                </button>
+              ))
+            }
           </div>
-          <CodeBlock label="payload" copy={payloadSample} code={payloadHtml} night />
+          <div class="proof-decl">
+            {
+              samples.map((sample, index) => (
+                <div
+                  class="alg-pane"
+                  id={`alg-code-${sample.id}`}
+                  role="tabpanel"
+                  aria-labelledby={`alg-tab-${sample.id}`}
+                  data-alg-pane={sample.id}
+                  hidden={index !== 0}
+                >
+                  <CodeBlock label={sample.file} copy={sample.code} code={sample.codeHtml} />
+                </div>
+              ))
+            }
+          </div>
+          <div class="proof-out">
+            {
+              samples.map((sample, index) => (
+                <div
+                  class="alg-pane"
+                  id={`alg-result-${sample.id}`}
+                  role="tabpanel"
+                  aria-labelledby={`alg-tab-${sample.id}`}
+                  data-alg-pane={sample.id}
+                  hidden={index !== 0}
+                >
+                  <CodeBlock label={sample.resultLabel} copy={sample.result} code={sample.resultHtml} night />
+                </div>
+              ))
+            }
+          </div>
         </figure>
+        <script is:inline>
+          (() => {
+            const root = document.querySelector("[data-alg-card]");
+            const list = root?.querySelector("[data-alg-tabs]");
+            if (!root || !list) return;
+            const tabs = [...root.querySelectorAll("[data-alg-tab]")];
+            const panes = [...root.querySelectorAll("[data-alg-pane]")];
+            const select = (id, focus) => {
+              tabs.forEach((tab) => {
+                const on = tab.getAttribute("data-alg-tab") === id;
+                tab.setAttribute("aria-selected", on ? "true" : "false");
+                tab.tabIndex = on ? 0 : -1;
+                if (on && focus) tab.focus();
+              });
+              panes.forEach((pane) => {
+                pane.hidden = pane.getAttribute("data-alg-pane") !== id;
+              });
+            };
+            list.addEventListener("click", (event) => {
+              const tab = event.target.closest("[data-alg-tab]");
+              const id = tab?.getAttribute("data-alg-tab");
+              if (id) select(id, false);
+            });
+            list.addEventListener("keydown", (event) => {
+              const key = event.key;
+              if (key !== "ArrowRight" && key !== "ArrowLeft" && key !== "Home" && key !== "End") return;
+              const current = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+              if (current < 0) return;
+              event.preventDefault();
+              const next =
+                key === "ArrowRight"
+                  ? (current + 1) % tabs.length
+                  : key === "ArrowLeft"
+                    ? (current - 1 + tabs.length) % tabs.length
+                    : key === "Home"
+                      ? 0
+                      : tabs.length - 1;
+              const id = tabs[next]?.getAttribute("data-alg-tab");
+              if (id) select(id, true);
+            });
+          })();
+        </script>
       </div>
     </div>
   </section>

@@ -2,56 +2,31 @@ name: CI
 
 on:
   push:
-    paths:
-      - src/**
-      - bench/**
-      - package.json
-      - bun.lock
-      - scripts/**
-      - tsconfig.json
-      - tsconfig.build.json
-      - .github/workflows/ci.yml
+    branches: [main]
   pull_request:
-    paths:
-      - src/**
-      - bench/**
-      - package.json
-      - bun.lock
-      - scripts/**
-      - tsconfig.json
-      - tsconfig.build.json
-      - .github/workflows/ci.yml
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  ci:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Use Node.js 24
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
         with:
-          node-version: 24
+          fetch-depth: 0
+          filter: blob:none
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - uses: moonrepo/setup-toolchain@v0
         with:
-          bun-version: 1.4.4
+          auto-install: true
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Type check
-        run: bun run typecheck
-
-      - name: Run tests with coverage
-        run: bun run test:coverage
+      - run: moon ci
 
       - name: Publish the coverage badge
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'

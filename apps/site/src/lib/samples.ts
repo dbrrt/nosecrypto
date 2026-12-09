@@ -11,6 +11,37 @@ const { payload } = await jwtVerify(token, secret)
 
 export const payloadSample = `{ sub: "alice" }`;
 
+const rsaSample = (alg: string) => `import { SignJWT, generateKeyPair, jwtVerify } from "nosecrypto"
+
+const { publicKey, privateKey } = await generateKeyPair("${alg}")
+const token = await new SignJWT({ sub: "alice" })
+  .setProtectedHeader({ alg: "${alg}" })
+  .sign(privateKey)
+const { payload } = await jwtVerify(token, publicKey)
+`;
+
+export const heroSamples = [
+  { id: "HS256", file: "sign.mjs", resultLabel: "payload", code: signSample, result: payloadSample },
+  { id: "RS256", file: "sign.mjs", resultLabel: "payload", code: rsaSample("RS256"), result: payloadSample },
+  { id: "ES256", file: "sign.mjs", resultLabel: "payload", code: rsaSample("ES256"), result: payloadSample },
+  { id: "EdDSA", file: "sign.mjs", resultLabel: "payload", code: rsaSample("EdDSA"), result: payloadSample },
+  {
+    id: "A256GCM",
+    file: "encrypt.mjs",
+    resultLabel: "plaintext",
+    code: `import { CompactEncrypt, compactDecrypt, generateKeyPair } from "nosecrypto"
+
+const { publicKey, privateKey } = await generateKeyPair("RSA-OAEP-256")
+const jwe = await new CompactEncrypt(new TextEncoder().encode("hello"))
+  .setProtectedHeader({ alg: "RSA-OAEP-256", enc: "A256GCM" })
+  .encrypt(publicKey)
+const { plaintext } = await compactDecrypt(jwe, privateKey)
+new TextDecoder().decode(plaintext)
+`,
+    result: `"hello"`,
+  },
+];
+
 export const verifySample = `import { SignJWT, jwtVerify } from "nosecrypto"
 
 const secret = new TextEncoder().encode("shared-secret")

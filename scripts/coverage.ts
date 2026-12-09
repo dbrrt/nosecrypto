@@ -12,7 +12,8 @@ if ((result.status ?? 1) !== 0) {
     process.exit(result.status ?? 1)
 }
 
-const match = output.match(/All files\s+\|\s+([\d.]+)\s+\|\s+([\d.]+)/)
+const plain = output.replace(/\u001b\[[0-9;]*m/g, "")
+const match = plain.match(/All files\s+\|\s+([\d.]+)\s+\|\s+([\d.]+)/)
 if (!match?.[1] || !match[2]) {
     process.stderr.write("coverage summary missing\n")
     process.exit(1)

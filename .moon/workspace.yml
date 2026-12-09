@@ -1,0 +1,20 @@
+$schema: "https://moonrepo.dev/schemas/workspace.json"
+
+defaultProject: nosecrypto
+versionConstraint: ">=2.6.8"
+
+# The npm package stays at the workspace root so its package.json is the publish root.
+# The documentation site lives in its own project.
+projects:
+  globs:
+    - "apps/*/moon.yml"
+  sources:
+    nosecrypto: "."
+
+constraints:
+  enforceLayerRelationships: true
+
+vcs:
+  client: git
+  provider: github
+  defaultBranch: main

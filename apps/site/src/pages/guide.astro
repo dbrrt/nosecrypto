@@ -46,6 +46,6 @@ const runtimeHtml = highlight(runtimeSample, "js");
     <p>Node.js and Bun use <span class="mono">node:crypto</span>.</p>
     <p>A document, or a user agent that contains <span class="mono">Cloudflare-Workers</span>, selects WebCrypto even when Node.js compatibility is on.</p>
     <CodeBlock label="runtime.mjs" copy={runtimeSample} code={runtimeHtml} />
-    <p>Call <span class="mono">useBackend</span> before the first operation. <span class="mono">node</span> selects <span class="mono">node:crypto</span>, <span class="mono">web</span> selects WebCrypto, and <span class="mono">auto</span> follows the runtime.</p>
+    <p>On Node.js and Bun, call <span class="mono">useBackend</span> before the first operation. <span class="mono">node</span> selects <span class="mono">node:crypto</span>, <span class="mono">web</span> selects WebCrypto, and <span class="mono">auto</span> follows the runtime.</p>
   </article>
 </Base>
