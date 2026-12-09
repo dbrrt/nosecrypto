@@ -1,0 +1,130 @@
+---
+import CodeBlock from "../components/CodeBlock.astro";
+import Base from "../layouts/Base.astro";
+import { highlight } from "../lib/highlight";
+import { version } from "../lib/meta";
+import { benchCaption, installCommand, payloadSample, signSample } from "../lib/samples";
+import { url } from "../lib/url";
+
+const installHtml = highlight(installCommand, "shell");
+const signHtml = highlight(signSample, "js");
+const payloadHtml = highlight(payloadSample, "js");
+
+const rows = [
+  { name: `nosecrypto ${version}`, ours: true, times: ["0.0009 ms", "0.0011 ms", "0.3705 ms", "0.0089 ms", "0.0122 ms", "0.0286 ms"] },
+  { name: "jose 6.3.0", ours: false, times: ["0.0118 ms", "0.0123 ms", "0.3902 ms", "0.0213 ms", "0.0253 ms", "0.0424 ms"] },
+  { name: "jsonwebtoken 9.0.3", ours: false, times: ["0.0031 ms", "0.0040 ms", "0.4564 ms", "0.0169 ms", "0.0215 ms", "0.0327 ms"] },
+  { name: "fast-jwt 6.3.7", ours: false, times: ["0.0010 ms", "0.0015 ms", "0.3798 ms", "0.0094 ms", "0.0127 ms", "0.0293 ms"] },
+];
+
+function parseMs(value: string): number {
+  return Number(value.replace(/[^\d.]/g, ""));
+}
+
+const baseline = parseMs(rows[0]?.times[0] ?? "1");
+
+function barWidth(value: string): string {
+  return `${Math.max(3, Math.round((baseline / parseMs(value)) * 100))}%`;
+}
+---
+
+<Base
+  title="nosecrypto — JOSE for Node.js, Bun, browsers, and Cloudflare Workers"
+  description="Signs a compact token and returns the claims."
+>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>JOSE for Node.js,<br class="h1-break" /> Bun, browsers, and<br class="h1-break" /> <span class="grad">Cloudflare Workers.</span></h1>
+        <div class="actions">
+          <a class="button" href="https://github.com/dbrrt/nosecrypto">View on GitHub</a>
+          <a class="button button-quiet" href={url("guide/")}>Read the guide</a>
+        </div>
+      </div>
+      <div class="proof-wrap">
+        <figure class="proof">
+          <div class="proof-decl">
+            <CodeBlock label="sign.mjs" copy={signSample} code={signHtml} />
+          </div>
+          <CodeBlock label="payload" copy={payloadSample} code={payloadHtml} night />
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <div class="install-section" id="install">
+    <div class="wrap">
+      <div class="install-block">
+        <h2 class="install-title">Install</h2>
+        <div class="terminal">
+          <span class="term-label">Shell</span>
+          <code set:html={installHtml} />
+          <button class="copy" type="button" data-copy={installCommand}>Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" id="benchmarks">
+    <div class="wrap">
+      <h2>Benchmarks</h2>
+      <p class="section-lead">{benchCaption}</p>
+      <div class="table-scroll">
+        <table class="bench">
+          <thead>
+            <tr>
+              <th scope="col">Library</th>
+              <th class="num-col desk" scope="col">HS256 sign</th>
+              <th class="num-col desk" scope="col">HS256 verify</th>
+              <th class="num-col desk" scope="col">RS256 sign</th>
+              <th class="num-col desk" scope="col">RS256 verify</th>
+              <th class="num-col desk" scope="col">ES256 sign</th>
+              <th class="num-col desk" scope="col">ES256 verify</th>
+              <th class="num-col mob" scope="col"><span class="stack"><span>HS256 sign</span><span>HS256 verify</span></span></th>
+              <th class="num-col mob" scope="col"><span class="stack"><span>RS256 sign</span><span>RS256 verify</span></span></th>
+              <th class="num-col mob" scope="col"><span class="stack"><span>ES256 sign</span><span>ES256 verify</span></span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              rows.map(({ name, ours, times }) => (
+                <tr class={ours ? "ours" : undefined}>
+                  <th scope="row"><span class="target">{name}</span></th>
+                  <td class="num-col desk">
+                    <span class="filter">
+                      <span class="track" aria-hidden="true"><i style={`width: ${barWidth(times[0] ?? "")}`} /></span>
+                      <span class="time">{times[0]}</span>
+                    </span>
+                  </td>
+                  {times.slice(1).map((value) => (
+                    <td class="num-col desk"><span class="time">{value}</span></td>
+                  ))}
+                  <td class="num-col mob">
+                    <span class="stack pair">
+                      <span class="track" aria-hidden="true"><i style={`width: ${barWidth(times[0] ?? "")}`} /></span>
+                      <span class="time">{times[0]}</span>
+                      <span class="time">{times[1]}</span>
+                    </span>
+                  </td>
+                  <td class="num-col mob">
+                    <span class="stack">
+                      <span class="time">{times[2]}</span>
+                      <span class="time">{times[3]}</span>
+                    </span>
+                  </td>
+                  <td class="num-col mob">
+                    <span class="stack">
+                      <span class="time">{times[4]}</span>
+                      <span class="time">{times[5]}</span>
+                    </span>
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><a href="https://github.com/dbrrt/nosecrypto/blob/main/bench/compare.ts">How this was timed</a></p>
+    </div>
+  </section>
+</Base>

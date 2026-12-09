@@ -1,0 +1,226 @@
+---
+import DocsNav from "../components/DocsNav.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Reference — nosecrypto" description="The calls, algorithms, options, types, and errors." mainClass="wrap guide">
+  <DocsNav page="reference" />
+  <article class="prose">
+    <h1 class="sr-only">Reference</h1>
+
+    <h2 id="calls">Calls</h2>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">SignJWT</td><td>Builds a compact JWT.</td></tr>
+        <tr><td class="mono">jwtVerify</td><td>Checks the signature and the claims.</td></tr>
+        <tr><td class="mono">CompactEncrypt</td><td>Builds a compact JWE.</td></tr>
+        <tr><td class="mono">compactDecrypt</td><td>Returns the plaintext.</td></tr>
+        <tr><td class="mono">generateKeyPair</td><td>Creates a key pair for an algorithm.</td></tr>
+        <tr><td class="mono">importJWK</td><td>Imports a JWK. A repeated object is imported once.</td></tr>
+        <tr><td class="mono">importPKCS8</td><td>Imports a PKCS#8 PEM.</td></tr>
+        <tr><td class="mono">importSPKI</td><td>Imports an SPKI PEM.</td></tr>
+        <tr><td class="mono">exportJWK</td><td>Exports a JWK.</td></tr>
+        <tr><td class="mono">exportPKCS8</td><td>Exports a PKCS#8 PEM.</td></tr>
+        <tr><td class="mono">exportSPKI</td><td>Exports an SPKI PEM.</td></tr>
+        <tr><td class="mono">createLocalJWKSet</td><td>Returns the key whose kid matches the protected header.</td></tr>
+        <tr><td class="mono">useBackend</td><td>Selects node, web, or auto before the first operation.</td></tr>
+        <tr><td class="mono">errors</td><td>The error classes.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="algorithms">Algorithms</h2>
+    <p>Remote JWKS, flattened serialization, general serialization, ML-DSA, and RSA1_5 are outside this package.</p>
+
+    <h3 id="signatures">Signatures</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">HS256</td><td>HMAC with SHA-256.</td></tr>
+        <tr><td class="mono">HS384</td><td>HMAC with SHA-384.</td></tr>
+        <tr><td class="mono">HS512</td><td>HMAC with SHA-512.</td></tr>
+        <tr><td class="mono">RS256</td><td>RSASSA-PKCS1-v1_5 with SHA-256.</td></tr>
+        <tr><td class="mono">RS384</td><td>RSASSA-PKCS1-v1_5 with SHA-384.</td></tr>
+        <tr><td class="mono">RS512</td><td>RSASSA-PKCS1-v1_5 with SHA-512.</td></tr>
+        <tr><td class="mono">PS256</td><td>RSA-PSS with SHA-256.</td></tr>
+        <tr><td class="mono">PS384</td><td>RSA-PSS with SHA-384.</td></tr>
+        <tr><td class="mono">PS512</td><td>RSA-PSS with SHA-512.</td></tr>
+        <tr><td class="mono">ES256</td><td>ECDSA on P-256 with SHA-256.</td></tr>
+        <tr><td class="mono">ES384</td><td>ECDSA on P-384 with SHA-384.</td></tr>
+        <tr><td class="mono">ES512</td><td>ECDSA on P-521 with SHA-512.</td></tr>
+        <tr><td class="mono">EdDSA</td><td>Ed25519.</td></tr>
+        <tr><td class="mono">Ed25519</td><td>Ed25519.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="key-management">Key management</h3>
+    <p>For <span class="mono">dir</span>, the key length matches the content encryption.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">dir</td><td>Uses the key as the content key.</td></tr>
+        <tr><td class="mono">RSA-OAEP</td><td>Wraps the content key with SHA-1.</td></tr>
+        <tr><td class="mono">RSA-OAEP-256</td><td>Wraps the content key with SHA-256.</td></tr>
+        <tr><td class="mono">RSA-OAEP-384</td><td>Wraps the content key with SHA-384.</td></tr>
+        <tr><td class="mono">RSA-OAEP-512</td><td>Wraps the content key with SHA-512.</td></tr>
+        <tr><td class="mono">ECDH-ES</td><td>Derives the content key on P-256, P-384, or P-521.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="content-encryption">Content encryption</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">A128GCM</td><td>AES-128-GCM.</td></tr>
+        <tr><td class="mono">A192GCM</td><td>AES-192-GCM.</td></tr>
+        <tr><td class="mono">A256GCM</td><td>AES-256-GCM.</td></tr>
+        <tr><td class="mono">A128CBC-HS256</td><td>AES-128-CBC with HMAC-SHA-256.</td></tr>
+        <tr><td class="mono">A192CBC-HS384</td><td>AES-192-CBC with HMAC-SHA-384.</td></tr>
+        <tr><td class="mono">A256CBC-HS512</td><td>AES-256-CBC with HMAC-SHA-512.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="options">Options</h2>
+
+    <h3 id="verify-options">Verify</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">issuer</td><td>Requires iss to be one of these values.</td></tr>
+        <tr><td class="mono">subject</td><td>Requires sub.</td></tr>
+        <tr><td class="mono">audience</td><td>Requires aud to include one of these values.</td></tr>
+        <tr><td class="mono">clockTolerance</td><td>Extra time for exp and nbf, as seconds or a span such as 2h.</td></tr>
+        <tr><td class="mono">algorithms</td><td>Allows only these alg values.</td></tr>
+        <tr><td class="mono">currentDate</td><td>Clock used instead of now.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="sign-options">Sign</h3>
+    <p>A number is a unix time, and a string such as <span class="mono">2h</span> is a span from now.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">setProtectedHeader</td><td>Sets alg and the other header members.</td></tr>
+        <tr><td class="mono">setIssuer</td><td>Sets iss.</td></tr>
+        <tr><td class="mono">setSubject</td><td>Sets sub.</td></tr>
+        <tr><td class="mono">setAudience</td><td>Sets aud.</td></tr>
+        <tr><td class="mono">setJti</td><td>Sets jti.</td></tr>
+        <tr><td class="mono">setNotBefore</td><td>Sets nbf.</td></tr>
+        <tr><td class="mono">setExpirationTime</td><td>Sets exp.</td></tr>
+        <tr><td class="mono">setIssuedAt</td><td>Sets iat to now, or to the time you pass.</td></tr>
+        <tr><td class="mono">sign</td><td>Returns the compact token.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="types">Types</h2>
+
+    <h3 id="header">Header</h3>
+    <p>A <span class="mono">crit</span> member is rejected.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">alg</td><td>Algorithm. Required.</td></tr>
+        <tr><td class="mono">kid</td><td>Key id.</td></tr>
+        <tr><td class="mono">typ</td><td>Type, such as JWT.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="payload">Payload</h3>
+    <p>Other members are carried as claims.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">iss</td><td>Issuer.</td></tr>
+        <tr><td class="mono">sub</td><td>Subject.</td></tr>
+        <tr><td class="mono">aud</td><td>Audience.</td></tr>
+        <tr><td class="mono">exp</td><td>Expiration time.</td></tr>
+        <tr><td class="mono">nbf</td><td>Not before.</td></tr>
+        <tr><td class="mono">iat</td><td>Issued at.</td></tr>
+        <tr><td class="mono">jti</td><td>Token id.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="jwk">JWK</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">kty</td><td>Key type. Required.</td></tr>
+        <tr><td class="mono">kid</td><td>Key id.</td></tr>
+        <tr><td class="mono">alg</td><td>Algorithm.</td></tr>
+        <tr><td class="mono">use</td><td>sig or enc.</td></tr>
+        <tr><td class="mono">crv</td><td>Curve.</td></tr>
+        <tr><td class="mono">k</td><td>Symmetric key material.</td></tr>
+        <tr><td class="mono">x, y, n, e, d, p, q, dp, dq, qi</td><td>Key material for that kty.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="key-pair">Key pair</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">crv</td><td>P-256, P-384, or P-521 for ECDH-ES. The default is P-256.</td></tr>
+        <tr><td class="mono">modulusLength</td><td>RSA modulus length. The default is 2048.</td></tr>
+        <tr><td class="mono">extractable</td><td>When false, the key cannot be exported. The default is true.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="jwe-header">JWE header</h3>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">What it does</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">alg</td><td>Key management algorithm. Required.</td></tr>
+        <tr><td class="mono">enc</td><td>Content encryption. Required.</td></tr>
+        <tr><td class="mono">kid</td><td>Key id.</td></tr>
+        <tr><td class="mono">epk</td><td>Ephemeral public key written by ECDH-ES.</td></tr>
+        <tr><td class="mono">apu</td><td>PartyUInfo.</td></tr>
+        <tr><td class="mono">apv</td><td>PartyVInfo.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="errors">Errors</h2>
+    <p>Each class is exported on its own and on <span class="mono">errors</span>.</p>
+    <p><span class="mono">JWTExpired</span> and <span class="mono">JWTClaimValidationFailed</span> carry the payload, the claim, and the reason.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Code</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">JOSEError</td><td class="mono">ERR_JOSE_GENERIC</td></tr>
+        <tr><td class="mono">JWTExpired</td><td class="mono">ERR_JWT_EXPIRED</td></tr>
+        <tr><td class="mono">JWTClaimValidationFailed</td><td class="mono">ERR_JWT_CLAIM_VALIDATION_FAILED</td></tr>
+        <tr><td class="mono">JOSEAlgNotAllowed</td><td class="mono">ERR_JOSE_ALG_NOT_ALLOWED</td></tr>
+        <tr><td class="mono">JOSENotSupported</td><td class="mono">ERR_JOSE_NOT_SUPPORTED</td></tr>
+        <tr><td class="mono">JWSInvalid</td><td class="mono">ERR_JWS_INVALID</td></tr>
+        <tr><td class="mono">JWSSignatureVerificationFailed</td><td class="mono">ERR_JWS_SIGNATURE_VERIFICATION_FAILED</td></tr>
+        <tr><td class="mono">JWTInvalid</td><td class="mono">ERR_JWT_INVALID</td></tr>
+        <tr><td class="mono">JWKInvalid</td><td class="mono">ERR_JWK_INVALID</td></tr>
+        <tr><td class="mono">JWKSNoMatchingKey</td><td class="mono">ERR_JWKS_NO_MATCHING_KEY</td></tr>
+        <tr><td class="mono">JWKSMultipleMatchingKeys</td><td class="mono">ERR_JWKS_MULTIPLE_MATCHING_KEYS</td></tr>
+        <tr><td class="mono">JWEInvalid</td><td class="mono">ERR_JWE_INVALID</td></tr>
+        <tr><td class="mono">JWEDecryptionFailed</td><td class="mono">ERR_JWE_DECRYPTION_FAILED</td></tr>
+      </tbody>
+    </table>
+  </article>
+</Base>

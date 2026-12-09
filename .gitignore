@@ -2,3 +2,6 @@ node_modules
 dist
 *.tgz
 .env
+apps/site/node_modules/
+apps/site/dist/
+apps/site/.astro/

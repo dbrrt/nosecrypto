@@ -1,0 +1,51 @@
+---
+import CodeBlock from "../components/CodeBlock.astro";
+import DocsNav from "../components/DocsNav.astro";
+import Base from "../layouts/Base.astro";
+import { highlight } from "../lib/highlight";
+import { encryptSample, installCommand, keysSample, runtimeSample, signSample, verifySample } from "../lib/samples";
+
+const installHtml = highlight(installCommand, "shell");
+const signHtml = highlight(signSample, "js");
+const verifyHtml = highlight(verifySample, "js");
+const encryptHtml = highlight(encryptSample, "js");
+const keysHtml = highlight(keysSample, "js");
+const runtimeHtml = highlight(runtimeSample, "js");
+---
+
+<Base title="Guide — nosecrypto" description="Install nosecrypto, sign a token, and read the claims." mainClass="wrap guide">
+  <DocsNav page="guide" />
+  <article class="prose">
+    <h1 class="sr-only">Guide</h1>
+
+    <h2 id="install">Install</h2>
+    <p>Node.js 20 or newer, loaded as an ES module.</p>
+    <CodeBlock label="Shell" copy={installCommand} code={installHtml} />
+
+    <h2 id="sign">Sign</h2>
+    <CodeBlock label="sign.mjs" copy={signSample} code={signHtml} />
+    <p><span class="mono">sign</span> returns the compact token.</p>
+
+    <h2 id="verify">Verify</h2>
+    <CodeBlock label="verify.mjs" copy={verifySample} code={verifyHtml} />
+    <p><span class="mono">jwtVerify</span> checks the signature, <span class="mono">exp</span>, and <span class="mono">nbf</span>.</p>
+    <p>Pass <span class="mono">issuer</span>, <span class="mono">subject</span>, <span class="mono">audience</span>, <span class="mono">clockTolerance</span>, or <span class="mono">algorithms</span> to check those as well.</p>
+
+    <h2 id="encrypt">Encrypt</h2>
+    <CodeBlock label="encrypt.mjs" copy={encryptSample} code={encryptHtml} />
+    <p><span class="mono">encrypt</span> returns a compact JWE, and <span class="mono">compactDecrypt</span> returns the plaintext.</p>
+    <p><span class="mono">RSA-OAEP</span> hashes with SHA-1. Use <span class="mono">RSA-OAEP-256</span>.</p>
+
+    <h2 id="keys">Keys</h2>
+    <CodeBlock label="keys.mjs" copy={keysSample} code={keysHtml} />
+    <p><span class="mono">createLocalJWKSet</span> returns the key whose <span class="mono">kid</span> matches the protected header.</p>
+    <p>A repeated JWK object is imported once.</p>
+
+    <h2 id="runtime">Runtime</h2>
+    <p>Browsers and Workers use WebCrypto.</p>
+    <p>Node.js and Bun use <span class="mono">node:crypto</span>.</p>
+    <p>A document, or a user agent that contains <span class="mono">Cloudflare-Workers</span>, selects WebCrypto even when Node.js compatibility is on.</p>
+    <CodeBlock label="runtime.mjs" copy={runtimeSample} code={runtimeHtml} />
+    <p>Call <span class="mono">useBackend</span> before the first operation. <span class="mono">node</span> selects <span class="mono">node:crypto</span>, <span class="mono">web</span> selects WebCrypto, and <span class="mono">auto</span> follows the runtime.</p>
+  </article>
+</Base>
