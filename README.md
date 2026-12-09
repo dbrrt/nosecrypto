@@ -1,6 +1,7 @@
 # nosecrypto
 
 [![CI](https://github.com/dbrrt/nosecrypto/actions/workflows/ci.yml/badge.svg)](https://github.com/dbrrt/nosecrypto/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/dbrrt/nosecrypto/main/.github/coverage.json)](https://github.com/dbrrt/nosecrypto/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/nosecrypto)](https://www.npmjs.com/package/nosecrypto)
 [![license](https://img.shields.io/github/license/dbrrt/nosecrypto)](https://github.com/dbrrt/nosecrypto/blob/main/LICENSE)
 [![node](https://img.shields.io/node/v/nosecrypto)](https://nodejs.org)
@@ -62,6 +63,7 @@ RS256 sign is the RSA operation. The other rows are the JavaScript around that c
 ```bash
 bun install
 bun test
+bun run test:coverage
 bun run typecheck
 bun run bench
 ```

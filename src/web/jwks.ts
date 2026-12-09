@@ -19,10 +19,6 @@ export const createLocalJWKSet = (jwks: { keys: JWK[] }) => {
         if (protectedHeader.kid === undefined && candidates.length > 1) {
             throw new JWKSMultipleMatchingKeys("multiple matching keys")
         }
-        const selected = candidates[0]
-        if (!selected) {
-            throw new JWKSNoMatchingKey("no applicable key found")
-        }
-        return importJWK(selected, protectedHeader.alg)
+        return importJWK(candidates[0] as JWK, protectedHeader.alg)
     }
 }

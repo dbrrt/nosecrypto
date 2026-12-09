@@ -33,17 +33,21 @@ type Utf8Buffer = {
 }
 
 /** Node and Bun encode through Buffer. Browsers keep the pure path. */
-const utf8Buffer = (globalThis as { Buffer?: Utf8Buffer }).Buffer
+const utf8Buffer = () => (globalThis as { Buffer?: Utf8Buffer }).Buffer
 
 export const jsonPart = (value: unknown) => {
     const json = JSON.stringify(value)
-    if (utf8Buffer) {
-        return utf8Buffer.from(json).toString("base64url")
+    const buffer = utf8Buffer()
+    if (buffer) {
+        return buffer.from(json).toString("base64url")
     }
     return utf8ToBase64Url(json)
 }
 
 export const readJsonPart = (value: string): unknown => {
-    const text = utf8Buffer ? utf8Buffer.from(value, "base64url").toString("utf8") : base64UrlToUtf8(value)
-    return JSON.parse(text)
+    const buffer = utf8Buffer()
+    if (buffer) {
+        return JSON.parse(buffer.from(value, "base64url").toString("utf8"))
+    }
+    return JSON.parse(base64UrlToUtf8(value))
 }

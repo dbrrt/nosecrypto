@@ -107,13 +107,7 @@ const load = () => {
     return pending
 }
 
-const settled = <T>(value: T | Promise<T>): Promise<T> => {
-    try {
-        return Promise.resolve(value)
-    } catch (error) {
-        return Promise.reject(error)
-    }
-}
+const settled = <T>(value: T | Promise<T>): Promise<T> => Promise.resolve(value)
 
 const select = async (): Promise<Backend> => {
     if (preference === "node" || (preference === "auto" && isNodeRuntime())) {

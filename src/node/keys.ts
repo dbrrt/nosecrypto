@@ -59,10 +59,6 @@ export const isJwk = (key: unknown): key is JWK => {
     return typeof (key as JWK).kty === "string"
 }
 
-const isCryptoKey = (key: unknown): key is webcrypto.CryptoKey => {
-    return typeof CryptoKey !== "undefined" && key instanceof CryptoKey
-}
-
 export const importJwkSync = (jwk: JWK): KeyObject | Uint8Array => {
     const cached = jwkCache.get(jwk)
     if (cached) {

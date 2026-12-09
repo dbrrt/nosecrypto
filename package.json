@@ -39,8 +39,9 @@
     },
     "scripts": {
         "build": "rm -rf dist && tsc -p tsconfig.build.json",
-        "prepublishOnly": "bun test && bun run typecheck && bun run build",
+        "prepublishOnly": "bun run test:coverage && bun run typecheck && bun run build",
         "test": "bun test",
+        "test:coverage": "bun scripts/coverage.ts",
         "bench": "bun bench/compare.ts",
         "typecheck": "tsc --noEmit"
     },

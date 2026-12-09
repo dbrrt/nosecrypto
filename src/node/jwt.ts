@@ -106,23 +106,20 @@ const signRaw = (alg: string, input: string, resolved: Resolved): Buffer => {
         return cryptoSign(null, input, resolved.key)
     }
     const hash = HASH[alg]
-    if (!hash) {
-        throw new JOSENotSupported(`unsupported algorithm ${alg}`)
-    }
-    if (alg.startsWith("RS")) {
+    if (alg.startsWith("RS") && hash) {
         return cryptoSign(hash, input, {
             key: resolved.key,
             padding: constants.RSA_PKCS1_PADDING,
         })
     }
-    if (alg.startsWith("PS")) {
+    if (alg.startsWith("PS") && hash) {
         return cryptoSign(hash, input, {
             key: resolved.key,
             padding: constants.RSA_PKCS1_PSS_PADDING,
             saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
         })
     }
-    if (alg.startsWith("ES")) {
+    if (alg.startsWith("ES") && hash) {
         return cryptoSign(hash, input, { key: resolved.key, dsaEncoding: "ieee-p1363" })
     }
     throw new JOSENotSupported(`unsupported algorithm ${alg}`)
@@ -141,13 +138,10 @@ const verifyRaw = (alg: string, input: string, signature: Buffer, resolved: Reso
         return cryptoVerify(null, input, resolved.key, signature)
     }
     const hash = HASH[alg]
-    if (!hash) {
-        return false
-    }
-    if (alg.startsWith("RS")) {
+    if (alg.startsWith("RS") && hash) {
         return cryptoVerify(hash, input, { key: resolved.key, padding: constants.RSA_PKCS1_PADDING }, signature)
     }
-    if (alg.startsWith("PS")) {
+    if (alg.startsWith("PS") && hash) {
         return cryptoVerify(
             hash,
             input,
@@ -159,7 +153,7 @@ const verifyRaw = (alg: string, input: string, signature: Buffer, resolved: Reso
             signature,
         )
     }
-    if (alg.startsWith("ES")) {
+    if (alg.startsWith("ES") && hash) {
         return cryptoVerify(hash, input, { key: resolved.key, dsaEncoding: "ieee-p1363" }, signature)
     }
     return false
